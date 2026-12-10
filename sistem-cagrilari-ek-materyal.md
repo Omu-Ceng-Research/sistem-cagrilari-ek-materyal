@@ -39,7 +39,6 @@ bash calistir.sh hizli      # ~1 dk; "hizli" verilmezse 1 ve 16 baytlık tampon 
 - [I. Sıfır kopya ve ağ](#i-sıfır-kopya-ve-ağ)
 - [J. Eşzamanlılık: `futex`](#j-eşzamanlılık-futex)
 - [strace okurken görülen "gürültü"](#strace-okurken-görülen-gürültü)
-- [Kılavuzla ilgili bir düzeltme](#kılavuzla-ilgili-bir-düzeltme)
 - [Düşünme sorularının cevapları](#düşünme-sorularının-cevapları)
 
 ---
@@ -951,26 +950,6 @@ Go programlarının `strace` çıktısında en çok soru doğuran satırlar şun
 Önerilen süzgeçler: `-qq` (ekleme/çıkış iletilerini gizler), `-e trace=%file`, `-e trace=%desc`,
 `-e trace=%process`, `-e '!futex,nanosleep,epoll_pwait,rt_sigaction,rt_sigprocmask'`. Ayrıntılar
 system-calls-with-go reposundaki `STRACE.md`'dedir.
-
----
-
-## Kılavuzla ilgili bir düzeltme
-
-Bu materyal hazırlanırken yapılan ölçüm, yayındaki kılavuzla çelişen bir bilgi ortaya çıkarmıştır:
-
-- **Kılavuz H, `fork` / `clone` / `clone3`:** "**strace:** C'de `clone`, Go'da `clone3`" ve
-  "`Start` metodu `clone3` ile çocuğu oluşturup..." yazmaktadır. Go 1.27.4 ile hem Demo H.1'de hem
-  de uygulama örneği 04'ün kendi `ebeveyn-go` programında ölçülen çağrı
-  `clone(child_stack=NULL, flags=CLONE_VM|CLONE_PIDFD|CLONE_VFORK|SIGCHLD)`'dir; `clone3` hiç
-  görülmemiştir.
-- Aynı hata şu yerlerde de vardır:
-  - `uygulama/README.md` satır 690: `strace -f -e trace=pipe2,clone3,...` süzgeci çocuğun
-    oluşturulmasını **göstermemektedir**.
-  - `uygulama/04-pipe-cocuk/go/ebeveyn.go` satır 12 (aynı komut) ve satır 35 (`// → clone3 + execve`
-    yorumu).
-
-Önerilen düzeltme: Bu yerlerde `clone3` yerine `clone` yazılması ve
-`(CLONE_VM|CLONE_VFORK|CLONE_PIDFD)` bayraklarının belirtilmesi.
 
 ---
 
