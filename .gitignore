@@ -1,0 +1,5 @@
+# Derleme çıktıları
+/demolar/g-*
+/demolar/*.o
+*.dat
+*.bin
