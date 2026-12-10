@@ -117,6 +117,42 @@ bağlanmaktadır.
              return -1                  │
 ```
 
+Aynı yol, çekirdeğin hangi denetimde hangi hata kodunu döndüğüyle birlikte Şekil 0.1'de ayrıntılı
+verilmektedir.
+
+```text
+ KULLANICI MODU (ring 3)
+   write(3, buf, 100)                     glibc sarmalayıcısı
+   rax=1  rdi=3  rsi=buf  rdx=100         çağrı numarası ve argümanlar
+   syscall                                işlemci ring 0'a geçer
+──────────────────────────────────────────────────────────────────────────────
+ ÇEKİRDEK MODU (ring 0)
+   entry_SYSCALL_64                       yazmaçlar çekirdek yığınına
+   do_syscall_64
+   syscall_enter_from_user_mode           seccomp, izleme (strace)
+   çağrı numarası geçerli mi? ─ hayır ──────────────► -ENOSYS ──────────────┐
+   x64_sys_call → __x64_sys_write → ksys_write                              │
+   fdget_pos: fd açık mı? ─ hayır ──────────────────► -EBADF ───────────────┤
+   vfs_write                                                                │
+   FMODE_WRITE: yazmak için açılmış mı? ─ hayır ────► -EBADF ───────────────┤
+   FMODE_CAN_WRITE: yazılabilir dosya mı? ─ hayır ──► -EINVAL ──────────────┤
+   access_ok: buf kullanıcı belleğinde mi? ─ hayır ─► -EFAULT ──────────────┤
+   rw_verify_area: ofset, boyut, izin? ─ hayır ─────► -EINVAL vb. ──────────┤
+   count = min(count, MAX_RW_COUNT)                                         │
+   f_op->write_iter (ör. ext4)            veri page cache'e kopyalanır      │
+   sonuç: yazılan bayt sayısı             kısmi yazma olabilir              │
+   syscall_exit_to_user_mode  ◄─────────────────────────────────────────────┘
+   sysret                                 sonuç rax'ta
+──────────────────────────────────────────────────────────────────────────────
+ KULLANICI MODU
+   rax ≥ 0 → write() yazılan bayt sayısını döner
+   rax < 0 → errno = -rax, write() -1 döner
+```
+
+**Şekil 0.1.** `write(3, buf, 100)` çağrısının Linux 6.12'deki yolu ve doğrulama adımları. Sağdaki
+çizgi hata yollarını göstermektedir; hata yolları da `syscall_exit_to_user_mode` üzerinden
+kullanıcı moduna dönmektedir.
+
 ### Kitaplarda
 
 - **OSTEP 6** ("Limited Direct Execution"): Neden ayrıcalık düzeyleri gerektiğini, trap tablosunun
